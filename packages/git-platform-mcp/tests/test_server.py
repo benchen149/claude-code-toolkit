@@ -62,3 +62,36 @@ def test_tool_delegates_to_provider(monkeypatch):
     assert result.structured_content == {
         "result": [{"number": 1, "state": "all", "repo": "o/r", "cwd": "/w"}]
     }
+
+
+def descriptions():
+    return {t.name: (t.description or "") for t in tools()}
+
+
+def test_cwd_parameter_is_documented():
+    for t in tools():
+        assert t.input_schema["properties"]["cwd"].get("description"), t.name
+
+
+def test_merge_pr_description_explains_merge_style_and_issue_closing():
+    d = descriptions()["merge_pr"]
+    assert "merge commit" in d
+    assert "does not close" in d and "create_sync_pr" in d
+
+
+def test_list_prs_description_lists_states():
+    d = descriptions()["list_prs"]
+    for state in ("open", "closed", "merged", "all"):
+        assert state in d
+
+
+def test_create_issue_description_lists_types():
+    d = descriptions()["create_issue"]
+    for t in ("feat", "fix", "chore", "docs", "refactor", "test", "ci", "build", "perf", "style"):
+        assert t in d
+
+
+def test_base_defaults_are_explained():
+    d = descriptions()
+    for name in ("create_pr", "start_feature_branch"):
+        assert "develop" in d[name] and "not the default branch" in d[name]

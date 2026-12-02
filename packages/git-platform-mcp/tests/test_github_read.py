@@ -98,10 +98,24 @@ def test_pr_checks_accepts_failing_and_pending_exit_codes(fake_run):
     assert fake.kwargs_for(["gh", "pr", "checks"])["ok_codes"] == (0, 1, 8)
 
 
+PR_JSON = json.dumps({"number": 7, "title": "t", "state": "OPEN", "url": "u", "body": "b",
+                      "headRefName": "34-x", "baseRefName": "develop"})
+
+
 def test_pr_checks_with_no_checks_returns_empty_list(fake_run):
-    err = GitPlatformError("`gh pr checks` failed (exit 1): no checks reported on the '34-x' branch")
-    p, _ = make(fake_run, {("gh", "pr", "checks"): err})
+    # real gh: exit 1, message on stderr, empty stdout
+    p, fake = make(fake_run, {("gh", "pr", "checks"): "", ("gh", "pr", "view"): PR_JSON})
     assert p.pr_checks(7) == []
+    assert fake.calls[-1][:4] == ["gh", "pr", "view", "7"]  # existence was verified
+
+
+def test_pr_checks_empty_output_for_missing_pr_raises(fake_run):
+    p, _ = make(fake_run, {
+        ("gh", "pr", "checks"): "",
+        ("gh", "pr", "view"): GitPlatformError("could not resolve to a PullRequest"),
+    })
+    with pytest.raises(GitPlatformError):
+        p.pr_checks(999)
 
 
 def test_pr_checks_other_errors_propagate(fake_run):

@@ -30,7 +30,7 @@ class GitHubProvider:
 
     def default_branch(self) -> str:
         return self._gh(
-            "repo", "view", "--repo", self.repo,
+            "repo", "view", self.repo,
             "--json", "defaultBranchRef", "-q", ".defaultBranchRef.name",
         )
 
@@ -113,19 +113,18 @@ class GitHubProvider:
         }
 
     def pr_checks(self, number: int) -> list[dict]:
-        # gh exits 1 when a check failed and 8 while checks are pending
-        try:
-            raw = self._json(
-                "pr", "checks", str(number), "--repo", self.repo,
-                "--json", "name,state,bucket,link,workflow", ok_codes=(0, 1, 8),
-            )
-        except GitPlatformError as exc:
-            if "no checks reported" in str(exc):
-                return []
-            raise
+        # gh exits 1 when a check failed (or none exist) and 8 while checks are pending
+        out = self._gh(
+            "pr", "checks", str(number), "--repo", self.repo,
+            "--json", "name,state,bucket,link,workflow", ok_codes=(0, 1, 8),
+        )
+        if not out.strip():
+            # no checks: exit 1 with empty stdout. A missing PR looks the same, so confirm it exists.
+            self.view_pr(number)
+            return []
         return [
             {k: c.get(k) for k in ("name", "state", "bucket", "link", "workflow")}
-            for c in raw
+            for c in json.loads(out)
         ]
 
     def pr_comments(self, number: int) -> list[dict]:

@@ -13,23 +13,28 @@ from .remote import RemoteInfo
 def detect_repo(
     provider: Provider, remote: RemoteInfo, *, cwd: str | None = None, run=runner.run
 ) -> dict:
+    info = {
+        "platform": remote.platform,
+        "repo": remote.path,
+        "default_branch": None,
+        "has_develop": None,
+        "authenticated": provider.auth_ok(),
+        "warnings": [],
+    }
+    if not info["authenticated"]:
+        info["warnings"].append("not logged in to the CLI: run `! gh auth login` (interactive)")
+        return info
     default = provider.default_branch()
     # exit code 2 = no matching ref: not an error, develop just doesn't exist
     out = run(
         ["git", "ls-remote", "--exit-code", "--heads", "origin", "develop"],
         cwd=cwd, ok_codes=(0, 2),
     )
-    warnings = []
+    info["default_branch"] = default
+    info["has_develop"] = bool(out.strip())
     if default != "main":
-        warnings.append(f"default branch is {default!r}; the workflow expects 'main'")
-    return {
-        "platform": remote.platform,
-        "repo": remote.path,
-        "default_branch": default,
-        "has_develop": bool(out.strip()),
-        "authenticated": provider.auth_ok(),
-        "warnings": warnings,
-    }
+        info["warnings"].append(f"default branch is {default!r}; the workflow expects 'main'")
+    return info
 
 
 def create_issue(provider: Provider, title: str, body: str) -> dict:
@@ -69,6 +74,15 @@ def merge_pr(
         )
     provider.merge_pr(number)
 
+    try:
+        return _cleanup_after_merge(number, head, base, cleanup_local, cwd, run)
+    except GitPlatformError as exc:
+        raise GitPlatformError(
+            f"PR #{number} was merged, but cleaning up branch {head!r} failed: {exc}"
+        ) from None
+
+
+def _cleanup_after_merge(number, head, base, cleanup_local, cwd, run) -> dict:
     # GitHub may already have auto-deleted the head branch
     remote_deleted = False
     if run(["git", "ls-remote", "--heads", "origin", head], cwd=cwd).strip():

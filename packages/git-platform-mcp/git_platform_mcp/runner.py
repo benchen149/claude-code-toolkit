@@ -20,8 +20,15 @@ def run(
     if cwd is not None and not os.path.isdir(cwd):
         raise GitPlatformError(f"working directory does not exist: {cwd}")
     try:
+        # stdin is the MCP JSON-RPC channel: children must never read it or prompt
         proc = subprocess.run(
-            args, cwd=cwd, capture_output=True, text=True, timeout=timeout
+            args,
+            cwd=cwd,
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            stdin=subprocess.DEVNULL,
+            env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
         )
     except FileNotFoundError:
         hint = INSTALL_HINTS.get(os.path.basename(args[0]))

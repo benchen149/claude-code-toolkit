@@ -8,7 +8,7 @@
 
 **Tech Stack:** Python >=3.10、`mcp>=2,<3`（官方 SDK，`from mcp.server.mcpserver import MCPServer`；2.x 已將 FastMCP 更名為 MCPServer）、`gh` CLI、pytest。
 
-**Spec:** `/userap/hb/git/discuss-notes/2026-12-02-discussion-git-platform-mcp.md`（References 節為完整設計；該 repo 為 private，本計畫已把實作所需決定全部寫在此檔）。
+**Spec:** 作者的私人討論筆記（不在此 repo）；實作所需的決定已全部寫在本計畫。
 
 ## Global Constraints
 

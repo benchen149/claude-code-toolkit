@@ -60,7 +60,7 @@ def test_default_branch(fake_run):
     p, fake = make(fake_run, {("gh", "repo", "view"): "main"})
     assert p.default_branch() == "main"
     assert fake.calls == [
-        ["gh", "repo", "view", "--repo", "o/r", "--json", "defaultBranchRef",
+        ["gh", "repo", "view", "o/r", "--json", "defaultBranchRef",
          "-q", ".defaultBranchRef.name"]
     ]
 

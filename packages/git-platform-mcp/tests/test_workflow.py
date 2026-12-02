@@ -150,3 +150,29 @@ def test_detect_repo_with_develop_has_no_warnings(fake_run):
     fake = fake_run({("git", "ls-remote"): "abc\trefs/heads/develop"})
     info = workflow.detect_repo(FakeProvider(), REMOTE, run=fake)
     assert info["has_develop"] is True and info["warnings"] == []
+
+
+def test_merge_pr_cleanup_failure_says_the_pr_was_merged(fake_run):
+    p = FakeProvider()
+    fake = fake_run({
+        ("git", "ls-remote"): "abc\trefs/heads/34-add-x",
+        ("git", "push"): "",
+        ("git", "checkout"): GitPlatformError("local changes would be overwritten"),
+    })
+    with pytest.raises(GitPlatformError) as exc:
+        workflow.merge_pr(p, 7, run=fake)
+    assert p.merged == [7]
+    assert "merged" in str(exc.value) and "local changes" in str(exc.value)
+
+
+def test_detect_repo_when_not_logged_in_still_reports_it(fake_run):
+    class LoggedOut(FakeProvider):
+        def default_branch(self):
+            raise GitPlatformError("gh: To get started with GitHub CLI, please run: gh auth login")
+
+    fake = fake_run({})
+    info = workflow.detect_repo(LoggedOut(auth=False), REMOTE, run=fake)
+    assert info["authenticated"] is False
+    assert info["default_branch"] is None and info["has_develop"] is None
+    assert any("gh auth login" in w for w in info["warnings"])
+    assert fake.calls == []

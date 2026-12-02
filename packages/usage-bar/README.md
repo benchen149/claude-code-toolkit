@@ -82,6 +82,49 @@ claude-usage-bar --interval 30 --position bottom-left
 
 需要先用方式一(pipx)安裝,讓 `claude-usage-bar` 在 `PATH` 上。之後可在 Claude Code 裡用 `/hooks` 檢視或停用。
 
+## 在 herdr 狀態列顯示
+
+[herdr](https://herdr.dev) 本身沒有內建的用量顯示,但分頁列右側(`tab_bar_right`)支援 `command` 項目:定時執行一支指令,取輸出的**最後一行**顯示。`contrib/herdr/status.sh` 借用本套件的 `fetch_usage()` 輸出一行摘要:
+
+```
+Session 16% 3h43m (12/3 01:00) | Week 4% 3d3h (12/6)
+```
+
+- `Session` 是 5 小時工作階段額度、`Week` 是每週額度(所有模型),名稱沿用 `/usage` 的用詞。
+- 後面是重置倒數與日期:Session 帶時間(`12/3 01:00`),Week 只帶日期。
+- 用量 ≥ 80% 時,該段前面會加 `!`(門檻是腳本裡的 `WARN`)。
+- 取不到資料時不輸出任何東西,herdr 會自動清空該項目。
+
+### 設定
+
+需先用方式一(pipx)安裝,腳本會從 `claude-usage-bar` 的 shebang 找到它的 python。
+
+```bash
+mkdir -p ~/.config/herdr
+cp packages/usage-bar/contrib/herdr/status.sh ~/.config/herdr/status.sh
+chmod +x ~/.config/herdr/status.sh
+```
+
+在 `~/.config/herdr/config.toml` 的 `[ui]` 加入:
+
+```toml
+[ui]
+tab_bar_right = [
+  { type = "command", command = "~/.config/herdr/status.sh", interval_seconds = 60, timeout_seconds = 20 }
+]
+```
+
+然後執行 `herdr server reload-config` 套用。
+
+- `interval_seconds = 60`:每次執行約 3 秒(呼叫一次 `claude -p /usage`)。
+- `timeout_seconds = 20`:要比腳本內 `fetch_usage` 的 15 秒逾時長一點。
+
+### 已知限制
+
+- **字體大小、顏色、粗體改不了**:herdr 會濾掉輸出裡的樣式控制碼,字體大小由終端機決定。
+- **太長會被切掉**:分頁多或視窗窄時,狀態區會讓位給分頁。所以刻意只放純文字、不放進度條;`▓░` 這類方塊字元在部分字型下會被畫成大塊灰色,看不出格子。
+- **別跟浮動視窗重複**:`claude-usage-bar` 視窗和這支腳本同時開著,會各自每分鐘呼叫一次 `claude -p /usage`。
+
 ## 測試
 
 ```bash

@@ -4,9 +4,9 @@ from mcp.server.mcpserver import MCPServer
 from pydantic import Field
 
 from . import workflow
-from .errors import GitPlatformError
 from .providers.base import Provider
 from .providers.github import GitHubProvider
+from .providers.gitlab import GitLabProvider
 from .remote import RemoteInfo, detect_remote
 
 
@@ -18,11 +18,8 @@ Cwd = Annotated[
 
 def provider_for(cwd: str | None) -> tuple[Provider, RemoteInfo]:
     info = detect_remote(cwd)
-    if info.platform == "github":
-        return GitHubProvider(info.path, cwd), info
-    raise GitPlatformError(
-        f"{info.platform} support is not implemented yet (phase 2); only GitHub works now"
-    )
+    provider = {"github": GitHubProvider, "gitlab": GitLabProvider}[info.platform]
+    return provider(info.path, cwd), info
 
 
 def build_server() -> MCPServer:
@@ -55,7 +52,7 @@ def build_server() -> MCPServer:
 
     @server.tool()
     def merge_pr(number: int, cleanup_local: bool = True, cwd: Cwd = None) -> dict:
-        """Merge a feature-branch PR with a merge commit, delete its remote branch, optionally clean up locally. Merging into develop does not close the issues it mentions (Closes #N only works on the default branch): open a develop -> main PR with create_sync_pr, or call close_issues."""
+        """Merge a feature-branch PR with a merge commit, delete its remote branch, optionally clean up locally. It merges immediately and does not wait for CI; check pr_checks first. Merging into develop does not close the issues it mentions (Closes #N only works on the default branch): open a develop -> main PR with create_sync_pr, or call close_issues."""
         return workflow.merge_pr(provider_for(cwd)[0], number, cleanup_local, cwd=cwd)
 
     @server.tool()

@@ -3,6 +3,8 @@ import stat
 import subprocess
 from pathlib import Path
 
+import pytest
+
 SCRIPT = Path(__file__).resolve().parent.parent / "install.sh"
 
 
@@ -57,3 +59,22 @@ def test_all_prerequisites_present_installs_and_registers(tmp_path):
     assert "git-platform-mcp doctor" in calls
     assert "! gh auth login" in result.stdout
     assert "! glab auth login --hostname gitlab.com" in result.stdout
+
+
+@pytest.mark.parametrize("present,absent", [("gh", "glab"), ("glab", "gh")])
+def test_one_platform_cli_is_enough_to_install(tmp_path, present, absent):
+    log = tmp_path / "calls.log"
+    bin_dir = fake_bin(tmp_path, ["git", present, "pipx", "claude", "git-platform-mcp"], log)
+    result = run_script(bin_dir)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert f"optional: {absent}" in result.stdout
+    assert f"pipx install --force {SCRIPT.parent}" in log.read_text().splitlines()
+    assert f"! {present} auth login" in result.stdout
+    assert f"! {absent} auth login" not in result.stdout
+
+
+def test_other_prerequisites_are_still_required(tmp_path):
+    log = tmp_path / "calls.log"
+    bin_dir = fake_bin(tmp_path, ["gh", "glab", "pipx", "claude"], log)  # no git
+    assert run_script(bin_dir).returncode != 0
+    assert not log.exists()

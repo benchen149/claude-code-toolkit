@@ -14,7 +14,8 @@ def make(fake_run, responses, repo="g/p"):
 ISSUE = {"iid": 1, "title": "feat: a", "state": "opened", "web_url": "u1", "labels": ["bug"],
          "description": "d"}
 MR = {"iid": 7, "title": "t", "state": "merged", "web_url": "u", "description": None,
-      "source_branch": "34-x", "target_branch": "develop"}
+      "source_branch": "34-x", "target_branch": "develop",
+      "source_project_id": 1, "target_project_id": 1}
 
 
 def note(body, system=False):
@@ -59,7 +60,7 @@ def test_list_prs_states(fake_run, state, flags):
 def test_view_pr_with_null_description(fake_run):
     p, fake = make(fake_run, {("glab", "mr", "view"): json.dumps(MR)})
     assert p.view_pr(7) == {"number": 7, "title": "t", "state": "MERGED", "url": "u",
-                            "body": "", "head": "34-x", "base": "develop"}
+                            "body": "", "head": "34-x", "base": "develop", "from_fork": False}
 
 
 def test_view_issue_drops_system_notes(fake_run):
@@ -137,3 +138,9 @@ def test_pr_checks_allowed_failure_does_not_count_as_fail(fake_run):
     })
     [check] = p.pr_checks(7)
     assert check["bucket"] == "skipping" and check["state"] == "FAILED"
+
+
+@pytest.mark.parametrize("source", [2, None])  # None: the fork was deleted
+def test_view_pr_reports_a_fork(fake_run, source):
+    p, _ = make(fake_run, {("glab", "mr", "view"): json.dumps(dict(MR, source_project_id=source))})
+    assert p.view_pr(7)["from_fork"] is True

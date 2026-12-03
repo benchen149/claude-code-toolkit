@@ -71,6 +71,11 @@ def merge_pr(
 ) -> dict:
     pr = provider.view_pr(number)
     head, base = pr["head"], pr["base"]
+    if pr["from_fork"]:
+        # the head lives in another repository; a same-named branch on origin is unrelated
+        raise GitPlatformError(
+            f"refusing to merge PR #{number}: it comes from a fork; review and merge it on the platform"
+        )
     assert_deletable(head)
     if not is_feature_branch(head):
         raise GitPlatformError(

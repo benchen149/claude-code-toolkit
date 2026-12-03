@@ -42,7 +42,7 @@ git clone <this repo> && cd claude-code-toolkit/packages/git-platform-mcp
 
 - Issue 標題：`type: description`，type 為 `feat|fix|chore|docs|refactor|test|ci|build|perf|style`，不得含中日韓字元
 - Feature branch：`{issue編號}-{slug}`，slug 為小寫英數與 `-`
-- `main`、`develop` 不可被刪除；`merge_pr` 只接受 head 為 feature branch 的 PR
+- `main`、`develop` 不可被刪除；`merge_pr` 只接受 head 為 feature branch 的 PR；**來自 fork 的 PR 一律拒絕**，請到平台上審查與合併
 - `merge_pr` 合併後刪除遠端 feature branch（平台已自動刪除時會略過），並預設清理本地 branch
 - `create_sync_pr`（`develop` → `main`）至少要帶一個 issue 編號，body 產生 `Closes #N`
 - merge、close 的確認由 Claude 在對話中向使用者詢問，MCP 本身不彈確認

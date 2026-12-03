@@ -76,6 +76,8 @@
    - `/init`:產生專案自己的 `CLAUDE.md`,只寫這個專案特有的內容(build、測試、目錄結構)
    - `/github-flow`:每次改動都走 issue → branch → PR → merge
 
+不需要把 command 或原則複製進新 repo,它們已經在 `~/.claude/` 對所有 repo 生效。
+
 ### GitLab(gitlab.com)
 
 步驟 1、2 換成以下指令(需要已登入的 `glab`;`<namespace>` 是個人帳號或 group):
@@ -93,8 +95,6 @@ glab api -X POST "projects/<namespace>%2F<name>/protected_branches" \
 - 多層 group 的路徑,`glab api` 裡的每個 `/` 都要寫成 `%2F`
 - 也可以在網頁上設定:Settings → Repository → Protected branches
 - 步驟 3 的 `/github-flow` 只支援 GitHub;GitLab 上請直接要求 Claude 做事,它會依 `shared/CLAUDE.md` 第 5 節使用 `git-platform` MCP(MR 在工具裡叫 `pr`)
-
-不需要把 command 或原則複製進新 repo,它們已經在 `~/.claude/` 對所有 repo 生效。
 
 ## 更新共用設定
 

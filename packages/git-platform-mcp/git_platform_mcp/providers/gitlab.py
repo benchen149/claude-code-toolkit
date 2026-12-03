@@ -141,7 +141,8 @@ class GitLabProvider:
     def view_pr(self, number: int) -> dict:
         m = self._mr(number)
         return {**_summary(m), "body": m.get("description") or "",
-                "head": m["source_branch"], "base": m["target_branch"]}
+                "head": m["source_branch"], "base": m["target_branch"],
+                "from_fork": m["source_project_id"] != m["target_project_id"]}
 
     def pr_checks(self, number: int) -> list[dict]:
         pipeline = self._mr(number).get("head_pipeline")

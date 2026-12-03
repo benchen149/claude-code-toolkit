@@ -106,3 +106,7 @@ def test_base_defaults_are_explained():
 
 def test_merge_pr_description_warns_it_does_not_wait_for_ci():
     assert "does not wait for CI" in descriptions()["merge_pr"]
+
+
+def test_merge_pr_description_says_forks_are_refused():
+    assert "fork" in descriptions()["merge_pr"]

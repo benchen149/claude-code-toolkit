@@ -7,7 +7,7 @@
 | 項目 | 說明 |
 |---|---|
 | [`packages/usage-bar`](packages/usage-bar/) | Ubuntu 上的浮動視窗,即時顯示 Claude Code 的 `/usage` 額度使用狀況 |
-| [`packages/git-platform-mcp`](packages/git-platform-mcp/) | MCP server:把 `/github-flow` 的 GitHub 操作做成工具(第一階段只支援 GitHub,GitLab 預計第二階段) |
+| [`packages/git-platform-mcp`](packages/git-platform-mcp/) | MCP server:把 `/github-flow` 的操作做成工具,支援 GitHub 與 GitLab(gitlab.com) |
 | [`shared/CLAUDE.md`](shared/CLAUDE.md) | 共用程式碼修改原則(取自 [Karpathy guidelines](https://github.com/multica-ai/andrej-karpathy-skills)),所有專案生效 |
 | [`/github-flow`](shared/commands/github-flow.md) | issue → branch → PR → merge 流程,一律採用 `main` + `develop` |
 | [`/setup-github-ssh`](shared/commands/setup-github-ssh.md) | 新電腦一次性設定:`gh`、SSH key、`gh` 登入、git 身份 |

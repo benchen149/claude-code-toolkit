@@ -33,10 +33,17 @@ def test_every_tool_accepts_cwd():
         assert "cwd" in t.input_schema["properties"], t.name
 
 
-def test_gitlab_remote_gives_clear_error(monkeypatch):
+def test_gitlab_remote_uses_gitlab_provider(monkeypatch):
+    class Stub:
+        def __init__(self, repo, cwd=None):
+            self.repo = repo
+
+        def list_issues(self, state="open", labels=None, limit=30):
+            return [{"repo": self.repo}]
+
     monkeypatch.setattr(server, "detect_remote", lambda cwd=None: GITLAB)
-    with pytest.raises(ToolError, match="not implemented"):
-        call("detect_repo")
+    monkeypatch.setattr(server, "GitLabProvider", Stub)
+    assert call("list_issues").structured_content == {"result": [{"repo": "g/p"}]}
 
 
 def test_no_origin_error_reaches_the_tool_caller(monkeypatch):
@@ -95,3 +102,7 @@ def test_base_defaults_are_explained():
     d = descriptions()
     for name in ("create_pr", "start_feature_branch"):
         assert "develop" in d[name] and "not the default branch" in d[name]
+
+
+def test_merge_pr_description_warns_it_does_not_wait_for_ci():
+    assert "does not wait for CI" in descriptions()["merge_pr"]

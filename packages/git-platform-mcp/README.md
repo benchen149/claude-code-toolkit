@@ -1,8 +1,8 @@
 # git-platform-mcp
 
-把 `/github-flow` 的 GitHub 操作做成 MCP server，讓 Claude 直接呼叫固定的工具，並把工作流程慣例（`main` + `develop`、`Closes #X`、英文標題）寫進程式。
+把 `/github-flow` 的操作做成同時支援 GitHub 與 GitLab 的 MCP server，讓 Claude 直接呼叫固定的工具，並把工作流程慣例（`main` + `develop`、`Closes #X`、英文標題）寫進程式。
 
-**目前狀態：第一階段，只支援 GitHub（底層是 `gh` CLI）。** GitLab（gitlab.com）預計第二階段加入，工具介面不變；在 GitLab repo 裡呼叫會得到明確的 not implemented 錯誤。
+依 `origin` 網址自動選擇平台：`github.com` 走 `gh`，`gitlab.com` 走 `glab`。兩邊工具與回傳格式相同，GitLab 的 merge request 一律稱 `pr`。
 
 ## 安裝（新電腦）
 
@@ -11,7 +11,7 @@ git clone <this repo> && cd claude-code-toolkit/packages/git-platform-mcp
 ./install.sh
 ```
 
-腳本會檢查 `git`、`gh`、`pipx`、`claude`。**缺少的項目只會印出安裝指令，不會執行 `sudo`**；裝好後再跑一次即可。齊全時它會：
+腳本會檢查 `git`、`gh`、`glab`、`pipx`、`claude`。**缺少的項目只會印出安裝指令，不會執行 `sudo`**；裝好後再跑一次即可。齊全時它會：
 
 1. `pipx install --force` 本套件
 2. `claude mcp add --scope user git-platform -- git-platform-mcp`（已註冊則略過）
@@ -21,9 +21,12 @@ git clone <this repo> && cd claude-code-toolkit/packages/git-platform-mcp
 
 ```
 ! gh auth login
+! glab auth login --hostname gitlab.com
 ```
 
-之後隨時可以用 `git-platform-mcp doctor` 檢查 `git`、`gh`、`claude` 與登入狀態；缺什麼會列出來。
+`glab` 請用[官方 release](https://gitlab.com/gitlab-org/cli/-/releases) 的 `.deb`（下載後核對 `checksums.txt`）。**不要用 snap 版**：它受沙箱限制，讀不到家目錄以外的 repo。`glab auth login` 的 git protocol 選 SSH 即可。
+
+之後隨時可以用 `git-platform-mcp doctor` 檢查 `git`、`gh`、`glab`、`claude` 與登入狀態；缺什麼會列出來。
 
 ## 工具
 
@@ -40,9 +43,14 @@ git clone <this repo> && cd claude-code-toolkit/packages/git-platform-mcp
 - Issue 標題：`type: description`，type 為 `feat|fix|chore|docs|refactor|test|ci|build|perf|style`，不得含中日韓字元
 - Feature branch：`{issue編號}-{slug}`，slug 為小寫英數與 `-`
 - `main`、`develop` 不可被刪除；`merge_pr` 只接受 head 為 feature branch 的 PR
-- `merge_pr` 合併後刪除遠端 feature branch（GitHub 已自動刪除時會略過），並預設清理本地 branch
+- `merge_pr` 合併後刪除遠端 feature branch（平台已自動刪除時會略過），並預設清理本地 branch
 - `create_sync_pr`（`develop` → `main`）至少要帶一個 issue 編號，body 產生 `Closes #N`
 - merge、close 的確認由 Claude 在對話中向使用者詢問，MCP 本身不彈確認
+
+## GitLab 注意事項
+
+- GitLab 專案預設可能在 merge 後刪除來源 branch。本工具建立的 MR 一律關閉這個選項；但**在網頁上手動建立的 `develop` → `main` MR 仍可能刪掉 `develop`**，建議把 `develop` 設為 protected branch。
+- `merge_pr` 立即合併，不等 CI；合併前先看 `pr_checks`。
 
 ## 開發
 

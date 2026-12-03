@@ -33,19 +33,20 @@ def test_syntax_is_valid():
 
 def test_missing_prerequisites_only_prints_install_commands(tmp_path):
     log = tmp_path / "calls.log"
-    # pipx and sudo exist, git/gh/claude do not
+    # pipx and sudo exist, git/gh/glab/claude do not
     bin_dir = fake_bin(tmp_path, ["pipx", "sudo"], log)
     result = run_script(bin_dir)
     assert result.returncode != 0
     out = result.stdout + result.stderr
     assert "sudo apt" in out and "gh" in out
+    assert "https://gitlab.com/gitlab-org/cli/-/releases" in out
     assert not log.exists(), f"nothing may be executed, got: {log.read_text()}"
 
 
 def test_all_prerequisites_present_installs_and_registers(tmp_path):
     log = tmp_path / "calls.log"
     bin_dir = fake_bin(
-        tmp_path, ["git", "gh", "pipx", "claude", "git-platform-mcp"], log
+        tmp_path, ["git", "gh", "glab", "pipx", "claude", "git-platform-mcp"], log
     )
     result = run_script(bin_dir)
     assert result.returncode == 0, result.stdout + result.stderr
@@ -55,3 +56,4 @@ def test_all_prerequisites_present_installs_and_registers(tmp_path):
     assert "claude mcp add --scope user git-platform -- git-platform-mcp" in calls
     assert "git-platform-mcp doctor" in calls
     assert "! gh auth login" in result.stdout
+    assert "! glab auth login --hostname gitlab.com" in result.stdout

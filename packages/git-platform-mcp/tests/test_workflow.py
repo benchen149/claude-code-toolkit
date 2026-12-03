@@ -176,3 +176,10 @@ def test_detect_repo_when_not_logged_in_still_reports_it(fake_run):
     assert info["default_branch"] is None and info["has_develop"] is None
     assert any("gh auth login" in w for w in info["warnings"])
     assert fake.calls == []
+
+
+def test_detect_repo_logged_out_on_gitlab_suggests_glab(fake_run):
+    gitlab = RemoteInfo("gitlab", "gitlab.com", "g/p")
+    info = workflow.detect_repo(FakeProvider(auth=False), gitlab, run=fake_run({}))
+    assert any("glab auth login --hostname gitlab.com" in w for w in info["warnings"])
+    assert not any("gh auth login" in w.replace("glab auth login", "") for w in info["warnings"])

@@ -41,6 +41,14 @@ def _summary(item: dict) -> dict:
             "url": item["web_url"]}
 
 
+def _check(name, status, link, workflow, allow_failure=False) -> dict:
+    bucket = _BUCKETS.get(status, "pending")
+    if bucket == "fail" and allow_failure:
+        bucket = "skipping"  # the pipeline still passes
+    return {"name": name, "state": status.upper(), "bucket": bucket, "link": link,
+            "workflow": workflow}
+
+
 class GitLabProvider:
     """gitlab.com through `glab`. Merge requests are exposed as `pr`."""
 
@@ -139,11 +147,14 @@ class GitLabProvider:
         pipeline = self._mr(number).get("head_pipeline")
         if not pipeline:
             return []
+        jobs = self._api(f"pipelines/{pipeline['id']}/jobs?per_page=100")
+        if not jobs:
+            # e.g. invalid CI YAML: the pipeline failed without jobs, which is not "no CI"
+            status = pipeline.get("status", "pending")
+            return [_check("pipeline", status, pipeline.get("web_url"), "pipeline")]
         return [
-            {"name": j["name"], "state": j["status"].upper(),
-             "bucket": _BUCKETS.get(j["status"], "pending"), "link": j["web_url"],
-             "workflow": j["stage"]}
-            for j in self._api(f"pipelines/{pipeline['id']}/jobs?per_page=100")
+            _check(j["name"], j["status"], j["web_url"], j["stage"], j.get("allow_failure", False))
+            for j in jobs
         ]
 
     def pr_comments(self, number: int) -> list[dict]:

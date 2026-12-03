@@ -118,3 +118,22 @@ def test_nested_group_path_is_fully_encoded(fake_run):
     apis = [c[2] for c in fake.calls if c[1] == "api"]
     assert apis == ["projects/a%2Fb%2Fc/pipelines/9/jobs?per_page=100",
                     "projects/a%2Fb%2Fc/merge_requests/7/notes?sort=asc&per_page=100"]
+
+
+def test_pr_checks_failed_pipeline_without_jobs_is_not_reported_as_no_ci(fake_run):
+    pipeline = {"id": 9, "status": "failed", "web_url": "pw"}
+    p, _ = make(fake_run, {
+        ("glab", "mr", "view"): json.dumps(dict(MR, head_pipeline=pipeline)),
+        ("glab", "api"): "[]",
+    })
+    assert p.pr_checks(7) == [{"name": "pipeline", "state": "FAILED", "bucket": "fail",
+                               "link": "pw", "workflow": "pipeline"}]
+
+
+def test_pr_checks_allowed_failure_does_not_count_as_fail(fake_run):
+    p, _ = make(fake_run, {
+        ("glab", "mr", "view"): json.dumps(dict(MR, head_pipeline={"id": 9, "status": "success"})),
+        ("glab", "api"): json.dumps([dict(job("failed"), allow_failure=True)]),
+    })
+    [check] = p.pr_checks(7)
+    assert check["bucket"] == "skipping" and check["state"] == "FAILED"

@@ -10,6 +10,9 @@ from .providers.base import Provider
 from .remote import RemoteInfo
 
 
+_LOGIN_COMMANDS = {"github": "gh auth login", "gitlab": "glab auth login --hostname gitlab.com"}
+
+
 def detect_repo(
     provider: Provider, remote: RemoteInfo, *, cwd: str | None = None, run=runner.run
 ) -> dict:
@@ -22,7 +25,8 @@ def detect_repo(
         "warnings": [],
     }
     if not info["authenticated"]:
-        info["warnings"].append("not logged in to the CLI: run `! gh auth login` (interactive)")
+        login = _LOGIN_COMMANDS[remote.platform]
+        info["warnings"].append(f"not logged in to the CLI: run `! {login}` (interactive)")
         return info
     default = provider.default_branch()
     # exit code 2 = no matching ref: not an error, develop just doesn't exist

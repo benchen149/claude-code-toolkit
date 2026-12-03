@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Install git-platform-mcp on this machine.
 # Missing prerequisites are only reported with install commands; nothing is
-# installed with sudo here. Login (gh auth login) is interactive: run it yourself.
+# installed with sudo here. Logins (gh / glab auth login) are interactive: run them yourself.
 set -u
 
 src="${BASH_SOURCE[0]}"
@@ -18,6 +18,7 @@ need() { # <command> <how to install>
 
 need git    "sudo apt install git"
 need gh     "install the GitHub CLI: https://github.com/cli/cli/blob/trunk/docs/install_linux.md (apt route: see /setup-github-ssh Step 2 in this toolkit)"
+need glab   "install glab from the official .deb (verify checksums.txt), NOT the snap: https://gitlab.com/gitlab-org/cli/-/releases"
 need pipx   "sudo apt install pipx && pipx ensurepath"
 need claude "install Claude Code: https://claude.com/claude-code"
 
@@ -34,5 +35,5 @@ else
   claude mcp add --scope user git-platform -- git-platform-mcp || exit 1
 fi
 
-printf '\nLogin is interactive. If gh is not logged in yet, type this in Claude Code:\n  ! gh auth login\n\n'
+printf '\nLogin is interactive. If not logged in yet, type these in Claude Code (or a terminal):\n  ! gh auth login\n  ! glab auth login --hostname gitlab.com\n\n'
 git-platform-mcp doctor

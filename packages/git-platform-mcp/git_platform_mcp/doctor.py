@@ -13,24 +13,37 @@ class Check:
     hint: str | None = None
 
 
-def run_checks(which=shutil.which, run=runner.run) -> list[Check]:
-    checks = []
-    for name in ("git", "gh", "claude"):
-        path = which(name)
-        checks.append(
-            Check(name, True, path)
-            if path
-            else Check(name, False, "not found", runner.INSTALL_HINTS[name])
-        )
-    if not which("gh"):
-        checks.append(Check("gh login", False, "gh is not installed", runner.INSTALL_HINTS["gh"]))
-        return checks
+_LOGINS = {
+    "gh": (["gh", "auth", "status"], "run: ! gh auth login"),
+    "glab": (["glab", "auth", "status", "--hostname", "gitlab.com"],
+             "run: ! glab auth login --hostname gitlab.com"),
+}
+
+
+def _tool_check(name: str, which) -> Check:
+    path = which(name)
+    if not path:
+        return Check(name, False, "not found", runner.INSTALL_HINTS[name])
+    # the strictly confined glab snap cannot read repos outside $HOME
+    if name == "glab" and path.startswith("/snap/"):
+        return Check(name, False, f"{path} is the snap package (sandboxed)", runner.INSTALL_HINTS[name])
+    return Check(name, True, path)
+
+
+def _login_check(name: str, which, run) -> Check:
+    command, hint = _LOGINS[name]
+    if not which(name):
+        return Check(f"{name} login", False, f"{name} is not installed", runner.INSTALL_HINTS[name])
     try:
-        run(["gh", "auth", "status"])
-        checks.append(Check("gh login", True, "logged in"))
+        run(command)
     except GitPlatformError:
-        checks.append(Check("gh login", False, "not logged in", "run: ! gh auth login"))
-    return checks
+        return Check(f"{name} login", False, "not logged in", hint)
+    return Check(f"{name} login", True, "logged in")
+
+
+def run_checks(which=shutil.which, run=runner.run) -> list[Check]:
+    checks = [_tool_check(name, which) for name in ("git", "gh", "glab", "claude")]
+    return checks + [_login_check(name, which, run) for name in _LOGINS]
 
 
 def format_report(checks: list[Check]) -> str:

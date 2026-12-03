@@ -36,9 +36,9 @@
   ```
 - 宣稱完成之前，必須實際跑過驗證，並確認輸出結果
 
-## 5. GitHub 操作流程
-**用 `git-platform` MCP 操作 GitHub，並照以下慣例走。**
-- issue、branch、PR、merge 一律用 `git-platform` 的工具（`create_issue`、`start_feature_branch`、`create_pr`、`merge_pr`、`create_sync_pr` 等），不要自己拼 `gh` 指令
+## 5. GitHub／GitLab 操作流程
+**用 `git-platform` MCP 操作 GitHub 與 GitLab，並照以下慣例走（GitLab 的 MR 在工具裡叫 `pr`）。**
+- issue、branch、PR、merge 一律用 `git-platform` 的工具（`create_issue`、`start_feature_branch`、`create_pr`、`merge_pr`、`create_sync_pr` 等），不要自己拼 `gh`／`glab` 指令
 - 順序：開 issue（標題英文，`type: description`）→ 從 `develop` 切 `{issue編號}-{slug}` → commit（訊息結尾帶 `Closes #N`）→ push → 開 PR 到 `develop`
 - merge、關閉 PR／issue 之前，一律先問使用者
 - 合進 `develop` 不會自動關閉 issue；要關閉時，另開 `develop` → `main` 的 sync PR（`create_sync_pr`）並帶 `Closes #N`

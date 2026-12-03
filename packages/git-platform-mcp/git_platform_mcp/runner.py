@@ -6,6 +6,7 @@ from .errors import GitPlatformError
 INSTALL_HINTS: dict[str, str] = {
     "git": "install git, e.g. `sudo apt install git`",
     "gh": "install the GitHub CLI: https://github.com/cli/cli#installation",
+    "glab": "install glab from the official .deb (verify checksums.txt), not the snap: https://gitlab.com/gitlab-org/cli/-/releases",
     "claude": "install Claude Code: https://claude.com/claude-code",
 }
 

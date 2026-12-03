@@ -1,8 +1,44 @@
 import json
 import re
+from urllib.parse import quote
 
 from .. import runner
 from ..errors import GitPlatformError
+
+
+_STATES = {"opened": "OPEN", "closed": "CLOSED", "merged": "MERGED"}
+_ISSUE_FLAGS = {"open": [], "closed": ["--closed"], "all": ["--all"]}
+_MR_FLAGS = {"open": [], "closed": ["--closed"], "merged": ["--merged"], "all": ["--all"]}
+_BUCKETS = {
+    "success": "pass", "failed": "fail", "canceled": "cancel",
+    "skipped": "skipping", "manual": "skipping",
+    "running": "pending", "pending": "pending", "created": "pending", "preparing": "pending",
+    "waiting_for_resource": "pending", "scheduled": "pending",
+}
+
+
+def _state(raw: str) -> str:
+    return _STATES.get(raw, raw.upper())
+
+
+def _flags(table: dict, state: str) -> list[str]:
+    if state not in table:
+        raise GitPlatformError(f"unknown state {state!r}; use one of: {', '.join(table)}")
+    return table[state]
+
+
+def _comments(notes: list[dict] | None) -> list[dict]:
+    """Human comments only: GitLab mixes system activity into notes."""
+    return [
+        {"author": (n.get("author") or {}).get("username"), "body": n["body"],
+         "createdAt": n["created_at"]}
+        for n in notes or [] if not n.get("system")
+    ]
+
+
+def _summary(item: dict) -> dict:
+    return {"number": item["iid"], "title": item["title"], "state": _state(item["state"]),
+            "url": item["web_url"]}
 
 
 class GitLabProvider:
@@ -64,3 +100,52 @@ class GitLabProvider:
 
     def close_pr(self, number: int) -> None:
         self._glab("mr", "close", str(number), "-R", self.repo)
+
+    def _api(self, path: str):
+        return self._json("api", f"projects/{quote(self.repo, safe='')}/{path}")
+
+    def list_issues(
+        self, state: str = "open", labels: list[str] | None = None, limit: int = 30
+    ) -> list[dict]:
+        args = ["issue", "list", "-R", self.repo, "--per-page", str(limit),
+                *_flags(_ISSUE_FLAGS, state)]
+        for label in labels or []:
+            args += ["--label", label]
+        # `issue list` takes -O for JSON (-F means something else there)
+        raw = self._json(*args, "-O", "json")
+        return [{**_summary(i), "labels": i.get("labels") or []} for i in raw]
+
+    def view_issue(self, number: int) -> dict:
+        raw = self._json(
+            "issue", "view", str(number), "-R", self.repo, "--comments",
+            "--per-page", "100", "--output", "json",
+        )
+        return {**_summary(raw), "body": raw.get("description") or "",
+                "labels": raw.get("labels") or [], "comments": _comments(raw.get("Notes"))}
+
+    def list_prs(self, state: str = "open", limit: int = 30) -> list[dict]:
+        raw = self._json(
+            "mr", "list", "-R", self.repo, "--per-page", str(limit),
+            *_flags(_MR_FLAGS, state), "--output", "json",
+        )
+        return [{**_summary(m), "head": m["source_branch"], "base": m["target_branch"]} for m in raw]
+
+    def view_pr(self, number: int) -> dict:
+        m = self._mr(number)
+        return {**_summary(m), "body": m.get("description") or "",
+                "head": m["source_branch"], "base": m["target_branch"]}
+
+    def pr_checks(self, number: int) -> list[dict]:
+        pipeline = self._mr(number).get("head_pipeline")
+        if not pipeline:
+            return []
+        return [
+            {"name": j["name"], "state": j["status"].upper(),
+             "bucket": _BUCKETS.get(j["status"], "pending"), "link": j["web_url"],
+             "workflow": j["stage"]}
+            for j in self._api(f"pipelines/{pipeline['id']}/jobs?per_page=100")
+        ]
+
+    def pr_comments(self, number: int) -> list[dict]:
+        notes = self._api(f"merge_requests/{number}/notes?sort=asc&per_page=100")
+        return [{**c, "kind": "comment"} for c in _comments(notes)]

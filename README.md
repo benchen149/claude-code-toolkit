@@ -38,6 +38,20 @@
 
    `env` 在 session 啟動時才讀取,設定後要開新 session 才會生效。沒設定時 `discuss` 會停下來提示,不會猜路徑。
 
+6. 安裝 `git-platform` MCP(`shared/CLAUDE.md` 第 5 節要求用它操作 GitHub／GitLab):
+
+   1. 先準備好 `pipx`(`sudo apt install pipx && pipx ensurepath`),以及 `gh`、`glab` **至少一個**。`glab` 用[官方 release](https://gitlab.com/gitlab-org/cli/-/releases) 的 `.deb`(下載後核對 `checksums.txt`),**不要用 snap 版**(讀不到家目錄以外的 repo)
+   2. 執行安裝腳本;缺少的項目只會印出安裝指令,不會自動 `sudo`:
+
+      ```bash
+      ~/git/claude-code-toolkit/packages/git-platform-mcp/install.sh
+      ```
+
+   3. 登入有安裝的 CLI(互動式):`gh auth login`、`glab auth login --hostname gitlab.com`
+   4. 開新的 `claude` session,輸入 `/mcp` 確認 `git-platform` 已連線;`git-platform-mcp doctor` 可逐項檢查
+
+   細節與工具清單見 [`packages/git-platform-mcp`](packages/git-platform-mcp/)。
+
 ## 情境二:新增 git repo
 
 1. 建立 repo 並 clone(`--add-readme` 讓 `main` 有第一個 commit,才能從它建立 `develop`):
@@ -70,7 +84,7 @@
 cd ~/git/claude-code-toolkit && git pull
 ```
 
-原則、command 與 skill 是 import / symlink,`git pull` 後馬上生效。
+原則、command 與 skill 是 import / symlink,`git pull` 後馬上生效。`git-platform` MCP 是用 `pipx` 安裝的複本,`git pull` 後要重跑 `packages/git-platform-mcp/install.sh`,再開新 session 才會更新。
 
 ## 結構
 

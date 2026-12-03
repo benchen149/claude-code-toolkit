@@ -16,11 +16,25 @@ need() { # <command> <how to install>
   fi
 }
 
+GH_HINT="install the GitHub CLI: https://github.com/cli/cli/blob/trunk/docs/install_linux.md (apt route: see /setup-github-ssh Step 2 in this toolkit)"
+GLAB_HINT="install glab from the official .deb (verify checksums.txt), NOT the snap: https://gitlab.com/gitlab-org/cli/-/releases"
+
+have() { command -v "$1" >/dev/null 2>&1; }
+
 need git    "sudo apt install git"
-need gh     "install the GitHub CLI: https://github.com/cli/cli/blob/trunk/docs/install_linux.md (apt route: see /setup-github-ssh Step 2 in this toolkit)"
-need glab   "install glab from the official .deb (verify checksums.txt), NOT the snap: https://gitlab.com/gitlab-org/cli/-/releases"
 need pipx   "sudo apt install pipx && pipx ensurepath"
 need claude "install Claude Code: https://claude.com/claude-code"
+
+# one platform CLI is enough
+if ! have gh && ! have glab; then
+  need gh   "$GH_HINT"
+  need glab "$GLAB_HINT"
+  printf '(at least one of gh / glab is required)\n'
+elif ! have gh; then
+  printf 'optional: gh (only needed for GitHub repos)\n  %s\n' "$GH_HINT"
+elif ! have glab; then
+  printf 'optional: glab (only needed for GitLab repos)\n  %s\n' "$GLAB_HINT"
+fi
 
 if [ "$missing" -ne 0 ]; then
   printf '\nInstall the items above, then run this script again.\n'
@@ -35,5 +49,8 @@ else
   claude mcp add --scope user git-platform -- git-platform-mcp || exit 1
 fi
 
-printf '\nLogin is interactive. If not logged in yet, type these in Claude Code (or a terminal):\n  ! gh auth login\n  ! glab auth login --hostname gitlab.com\n\n'
+printf '\nLogin is interactive. If not logged in yet, type these in Claude Code (or a terminal):\n'
+if have gh; then printf '  ! gh auth login\n'; fi
+if have glab; then printf '  ! glab auth login --hostname gitlab.com\n'; fi
+printf '\n'
 git-platform-mcp doctor

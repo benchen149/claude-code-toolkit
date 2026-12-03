@@ -15,7 +15,7 @@ def main(argv: list[str] | None = None) -> int:
 
         checks = run_checks()
         print(format_report(checks))
-        return 0 if all(c.ok for c in checks) else 1
+        return 0 if all(c.ok or c.optional for c in checks) else 1
     sys.stderr.write(USAGE)
     return 2
 

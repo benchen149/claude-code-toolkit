@@ -1,0 +1,19 @@
+[project]
+name = "git-platform-mcp"
+version = "0.1.0"
+description = "MCP server wrapping the gh CLI (GitLab planned) for the develop/main GitHub Flow"
+requires-python = ">=3.10"
+dependencies = ["mcp>=2,<3"]
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+
+[project.scripts]
+git-platform-mcp = "git_platform_mcp.cli:main"
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["git_platform_mcp*"]

@@ -105,11 +105,12 @@ class GitHubProvider:
     def view_pr(self, number: int) -> dict:
         p = self._json(
             "pr", "view", str(number), "--repo", self.repo,
-            "--json", "number,title,state,url,body,headRefName,baseRefName",
+            "--json", "number,title,state,url,body,headRefName,baseRefName,isCrossRepository",
         )
         return {
             "number": p["number"], "title": p["title"], "state": p["state"], "url": p["url"],
             "body": p["body"], "head": p["headRefName"], "base": p["baseRefName"],
+            "from_fork": p["isCrossRepository"],
         }
 
     def pr_checks(self, number: int) -> list[dict]:

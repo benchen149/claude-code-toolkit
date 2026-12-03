@@ -9,7 +9,7 @@ REMOTE = RemoteInfo("github", "github.com", "o/r")
 
 class FakeProvider:
     def __init__(self, pr=None, default="main", auth=True):
-        self.pr = pr or {"head": "34-add-x", "base": "develop"}
+        self.pr = pr or {"head": "34-add-x", "base": "develop", "from_fork": False}
         self.default, self.auth = default, auth
         self.merged, self.created_issues, self.created_prs = [], [], []
         self.closed_issues, self.closed_prs = [], []
@@ -60,7 +60,7 @@ def test_create_issue_validates_title_before_calling_provider():
 
 @pytest.mark.parametrize("head", ["develop", "main", "feature/x"])
 def test_merge_pr_refuses_non_feature_heads(fake_run, head):
-    p = FakeProvider(pr={"head": head, "base": "develop"})
+    p = FakeProvider(pr={"head": head, "base": "develop", "from_fork": False})
     fake = fake_run(GIT_OK)
     with pytest.raises(GitPlatformError):
         workflow.merge_pr(p, 7, run=fake)
@@ -183,3 +183,13 @@ def test_detect_repo_logged_out_on_gitlab_suggests_glab(fake_run):
     info = workflow.detect_repo(FakeProvider(auth=False), gitlab, run=fake_run({}))
     assert any("glab auth login --hostname gitlab.com" in w for w in info["warnings"])
     assert not any("gh auth login" in w.replace("glab auth login", "") for w in info["warnings"])
+
+
+@pytest.mark.parametrize("head", ["34-add-x", "develop"])
+def test_merge_pr_refuses_a_fork_pr_before_doing_anything(fake_run, head):
+    p = FakeProvider(pr={"head": head, "base": "develop", "from_fork": True})
+    fake = fake_run(GIT_OK)
+    with pytest.raises(GitPlatformError, match="fork"):
+        workflow.merge_pr(p, 7, run=fake)
+    assert p.merged == []
+    assert fake.calls == []

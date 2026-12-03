@@ -56,13 +56,13 @@ def test_list_prs_renames_branch_fields(fake_run):
 
 def test_view_pr_has_head_and_base(fake_run):
     raw = {"number": 7, "title": "t", "state": "MERGED", "url": "u", "body": "b",
-           "headRefName": "34-x", "baseRefName": "develop"}
+           "headRefName": "34-x", "baseRefName": "develop", "isCrossRepository": False}
     p, fake = make(fake_run, {("gh", "pr", "view"): json.dumps(raw)})
     assert p.view_pr(7) == {"number": 7, "title": "t", "state": "MERGED", "url": "u",
-                            "body": "b", "head": "34-x", "base": "develop"}
+                            "body": "b", "head": "34-x", "base": "develop", "from_fork": False}
     assert fake.calls == [[
         "gh", "pr", "view", "7", "--repo", "o/r",
-        "--json", "number,title,state,url,body,headRefName,baseRefName",
+        "--json", "number,title,state,url,body,headRefName,baseRefName,isCrossRepository",
     ]]
 
 
@@ -99,7 +99,7 @@ def test_pr_checks_accepts_failing_and_pending_exit_codes(fake_run):
 
 
 PR_JSON = json.dumps({"number": 7, "title": "t", "state": "OPEN", "url": "u", "body": "b",
-                      "headRefName": "34-x", "baseRefName": "develop"})
+                      "headRefName": "34-x", "baseRefName": "develop", "isCrossRepository": False})
 
 
 def test_pr_checks_with_no_checks_returns_empty_list(fake_run):
@@ -122,3 +122,10 @@ def test_pr_checks_other_errors_propagate(fake_run):
     p, _ = make(fake_run, {("gh", "pr", "checks"): GitPlatformError("HTTP 404")})
     with pytest.raises(GitPlatformError):
         p.pr_checks(7)
+
+
+def test_view_pr_reports_a_fork(fake_run):
+    raw = {"number": 7, "title": "t", "state": "OPEN", "url": "u", "body": "b",
+           "headRefName": "34-x", "baseRefName": "develop", "isCrossRepository": True}
+    p, _ = make(fake_run, {("gh", "pr", "view"): json.dumps(raw)})
+    assert p.view_pr(7)["from_fork"] is True

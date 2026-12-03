@@ -11,6 +11,7 @@ class Check:
     ok: bool
     detail: str
     hint: str | None = None
+    optional: bool = False  # not needed on this machine; does not fail the run
 
 
 _LOGINS = {
@@ -43,13 +44,21 @@ def _login_check(name: str, which, run) -> Check:
 
 def run_checks(which=shutil.which, run=runner.run) -> list[Check]:
     checks = [_tool_check(name, which) for name in ("git", "gh", "glab", "claude")]
-    return checks + [_login_check(name, which, run) for name in _LOGINS]
+    checks += [_login_check(name, which, run) for name in _LOGINS]
+    # one platform CLI is enough: a missing one only matters when both are missing
+    missing = [name for name in _LOGINS if not which(name)]
+    if len(missing) == 1:
+        for check in checks:
+            if check.name in (missing[0], f"{missing[0]} login"):
+                check.optional = True
+    return checks
 
 
 def format_report(checks: list[Check]) -> str:
     lines = []
     for c in checks:
-        line = f"[{'ok' if c.ok else 'FAIL'}] {c.name}: {c.detail}"
+        status = "ok" if c.ok else "skip" if c.optional else "FAIL"
+        line = f"[{status}] {c.name}: {c.detail}"
         if c.hint:
             line += f"\n       -> {c.hint}"
         lines.append(line)

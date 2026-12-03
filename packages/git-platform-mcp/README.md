@@ -11,7 +11,7 @@ git clone <this repo> && cd claude-code-toolkit/packages/git-platform-mcp
 ./install.sh
 ```
 
-腳本會檢查 `git`、`gh`、`glab`、`pipx`、`claude`。**缺少的項目只會印出安裝指令，不會執行 `sudo`**；裝好後再跑一次即可。齊全時它會：
+腳本會檢查 `git`、`pipx`、`claude`，以及 `gh`、`glab`（**至少要有一個**；只用 GitHub 就不必裝 `glab`，反之亦然，缺的那個只會標為 optional）。**缺少的項目只會印出安裝指令，不會執行 `sudo`**；裝好後再跑一次即可。齊全時它會：
 
 1. `pipx install --force` 本套件
 2. `claude mcp add --scope user git-platform -- git-platform-mcp`（已註冊則略過）
@@ -26,7 +26,7 @@ git clone <this repo> && cd claude-code-toolkit/packages/git-platform-mcp
 
 `glab` 請用[官方 release](https://gitlab.com/gitlab-org/cli/-/releases) 的 `.deb`（下載後核對 `checksums.txt`）。**不要用 snap 版**：它受沙箱限制，讀不到家目錄以外的 repo。`glab auth login` 的 git protocol 選 SSH 即可。
 
-之後隨時可以用 `git-platform-mcp doctor` 檢查 `git`、`gh`、`glab`、`claude` 與登入狀態；缺什麼會列出來。
+只需要登入有安裝的那個 CLI。之後隨時可以用 `git-platform-mcp doctor` 檢查 `git`、`gh`、`glab`、`claude` 與登入狀態（沒安裝的另一個平台顯示 `[skip]`，不算失敗）；缺什麼會列出來。
 
 ## 工具
 
